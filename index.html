@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Fiche ODD - Mission Exploration</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --primary: #0b7285;
+      --bg: #f4f6f8;
+      --text: #1f2933;
+      --border: #cbd2d9;
+    }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      padding: 15px;
+      color: var(--text);
+    }
+    .container { 
+      max-width: 900px; 
+      margin: 0 auto; 
+      background: white; 
+      padding: 20px; 
+      border-radius: 8px;
+    }
+    
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--primary);
+      margin-bottom: 15px;
+      padding-bottom: 5px;
+    }
+    .logo { max-width: 130px; height: auto; }
+
+    .zone {
+      background: #ffffff;
+      border: 1px solid #eee;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+    .flex { display: flex; gap: 15px; }
+    
+    .odd-liste, .odd-cible {
+      min-height: 120px;
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      background: #f9fafb;
+    }
+    .odd-carte {
+      background: white;
+      border: 1px solid #d8e2ec;
+      padding: 5px;
+      font-size: 0.75rem;
+      width: 130px;
+      border-radius: 4px;
+      cursor: grab;
+    }
+    .odd-carte strong { display: block; color: var(--primary); }
+
+    .justifs { display: flex; gap: 10px; flex-wrap: wrap; }
+    .justif-bloc {
+      flex: 1;
+      min-width: 250px;
+      background: #fcfcfc;
+      border: 1px solid #ddd;
+      padding: 10px;
+      border-radius: 6px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 50px;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      margin-top: 5px;
+      resize: none;
+    }
+
+    .btn-group { display: flex; gap: 10px; justify-content: center; margin: 15px 0; }
+    .btn {
+      padding: 10px 20px;
+      border-radius: 20px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn-primaire { background: var(--primary); color: white; }
+    .btn-danger { background: #fee2e2; color: #c23030; }
+    .btn-success { background: #27ae60; color: white; width: 100%; margin-top: 15px; }
+
+    #ficheResultat {
+      display: none;
+      margin-top: 10px;
+      padding: 15px;
+      border: 2px solid var(--primary);
+      background: #fff;
+    }
+    .fiche-odd-item { border-left: 4px solid var(--primary); padding-left: 10px; margin-bottom: 10px; }
+    .fiche-odd-item h4 { margin: 0; color: var(--primary); font-size: 0.9rem; }
+    .fiche-odd-item p { margin: 3px 0; font-size: 0.85rem; }
+
+    /* --- CLASSE SPECIALE POUR LE PDF --- */
+    .pdf-mode {
+      width: 750px !important; /* Largeur idéale A4 */
+      padding: 10px !important;
+      font-size: 0.8rem !important;
+    }
+    .pdf-mode .zone, .pdf-mode #ficheResultat { margin-bottom: 10px !important; padding: 10px !important; }
+    .pdf-mode textarea { min-height: 40px !important; }
+  </style>
+</head>
+
+<body>
+<div id="page-content" class="container">
+  <header>
+    <div>
+      <h1 style="margin:0; font-size: 1.4rem;">Les ODD - Mission Exploration</h1>
+      <h2 style="margin:0; font-size: 1rem; color: #555;">Ma sélection prioritaire</h2>
+    </div>
+    <img src="Logo-GRETA-Lille-Metropole-500.png" alt="Logo GRETA" class="logo">
+  </header>
+
+  <div id="ui-interaction">
+    <div class="zone">
+      <div class="flex">
+        <div style="flex:2;">
+          <div style="font-size:0.8rem; margin-bottom:5px;">Bibliothèque (Glissez 3 cartes)</div>
+          <div id="oddListe" class="odd-liste"></div>
+        </div>
+        <div style="flex:1.2;">
+          <div style="font-size:0.8rem; margin-bottom:5px;">Ma sélection <span id="compteur" style="font-weight:bold;">0 / 3</span></div>
+          <div id="oddCible" class="odd-cible"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="zone">
+      <div id="justifsContainer" class="justifs"></div>
+      <div style="margin-top:10px;">
+        <strong style="font-size:0.9rem;">Mon slogan / engagement :</strong>
+        <textarea id="sloganInput" placeholder="Je m’engage à..."></textarea>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-danger" onclick="clearAll()">Effacer</button>
+      <button id="btnGenerer" class="btn btn-primaire" disabled onclick="genererFiche()">Valider la fiche</button>
+    </div>
+  </div>
+  
+  <div id="ficheResultat">
+      <h3 style="text-align:center; color:var(--primary); margin: 0 0 10px 0;">SYNTHÈSE DE MA MISSION</h3>
+      <div id="ficheContenu"></div>
+      <div id="sloganFinal" style="background:#fff7e6; padding:10px; border:1px solid #f5c542; border-radius:5px; margin-top:10px;">
+        <strong style="font-size:0.85rem;">Mon Engagement :</strong>
+        <p id="ficheSloganTxt" style="font-style:italic; margin: 5px 0 0 0; font-size: 0.9rem;"></p>
+      </div>
+  </div>
+  
+  <button id="btnDownload" class="btn btn-success" style="display:none;" onclick="downloadA4()">📥 Télécharger la fiche A4 (PDF)</button>
+</div>
+
+<script>
+  const oddData = ["Pas de pauvreté", "Faim « Zéro »", "Bonne santé", "Éducation de qualité", "Égalité des sexes", "Eau propre", "Énergie propre", "Travail décent", "Industrie durable", "Inégalités réduites", "Villes durables", "Consommation responsable", "Climat", "Vie aquatique", "Vie terrestre", "Paix et justice", "Partenariats"];
+
+  let selectedIds = [];
+  let formValues = {};
+
+  function init() {
+    const list = document.getElementById("oddListe");
+    list.innerHTML = "";
+    oddData.forEach((text, i) => {
+      const id = i + 1;
+      const card = document.createElement('div');
+      card.className = 'odd-carte';
+      card.draggable = true;
+      card.dataset.id = id;
+      card.innerHTML = `<strong>ODD n°${id}</strong><span>${text}</span>`;
+      card.addEventListener('dragstart', e => e.dataTransfer.setData("text", id));
+      list.appendChild(card);
+    });
+  }
+
+  [document.getElementById("oddListe"), document.getElementById("oddCible")].forEach(zone => {
+    zone.addEventListener('dragover', e => e.preventDefault());
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData("text");
+      const card = document.querySelector(`[data-id="${id}"]`);
+      if (zone.id === "oddCible") {
+        if (selectedIds.length < 3 && !selectedIds.includes(id)) {
+          selectedIds.push(id); zone.appendChild(card);
+        }
+      } else {
+        selectedIds = selectedIds.filter(x => x !== id); zone.appendChild(card);
+      }
+      updateUI();
+    });
+  });
+
+  function updateUI() {
+    document.getElementById("compteur").textContent = `${selectedIds.length} / 3`;
+    document.querySelectorAll('.justif-bloc').forEach(b => {
+      formValues[b.dataset.id] = { p: b.querySelector('.pertinence').value, a: b.querySelector('.action').value };
+    });
+    const container = document.getElementById("justifsContainer");
+    container.innerHTML = "";
+    selectedIds.forEach(id => {
+      const val = formValues[id] || { p: "", a: "" };
+      container.innerHTML += `
+        <div class="justif-bloc" data-id="${id}">
+          <h4 style="margin:0; font-size:0.85rem; color:var(--primary);">ODD n°${id}</h4>
+          <textarea class="pertinence" placeholder="Pourquoi ?" oninput="checkValidity()">${val.p}</textarea>
+          <textarea class="action" placeholder="Action..." oninput="checkValidity()">${val.a}</textarea>
+        </div>`;
+    });
+    checkValidity();
+  }
+
+  function checkValidity() {
+    const slogan = document.getElementById("sloganInput").value.trim();
+    const tas = document.querySelectorAll('.justif-bloc textarea');
+    let filled = (tas.length === 6);
+    tas.forEach(t => { if(!t.value.trim()) filled = false; });
+    document.getElementById("btnGenerer").disabled = !(selectedIds.length === 3 && filled && slogan);
+  }
+
+  function genererFiche() {
+    const contenu = document.getElementById("ficheContenu");
+    contenu.innerHTML = "";
+    selectedIds.forEach(id => {
+      const bloc = document.querySelector(`.justif-bloc[data-id="${id}"]`);
+      contenu.innerHTML += `
+        <div class="fiche-odd-item">
+          <h4>Fiche ODD n°${id} - ${oddData[id-1]}</h4>
+          <p><strong>Pertinence :</strong> ${bloc.querySelector(".pertinence").value}</p>
+          <p><strong>Action :</strong> ${bloc.querySelector(".action").value}</p>
+        </div>`;
+    });
+    document.getElementById("ficheSloganTxt").textContent = document.getElementById("sloganInput").value;
+    document.getElementById("ficheResultat").style.display = "block";
+    document.getElementById("btnDownload").style.display = "block";
+    document.getElementById("btnDownload").scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function downloadA4() {
+    const element = document.getElementById('page-content');
+    const interactionZone = document.getElementById('ui-interaction');
+    const btnGroup = document.querySelector('.btn-group');
+    const btnDownload = document.getElementById('btnDownload');
+
+    // ÉTAPE 1 : Préparation pour le A4
+    element.classList.add('pdf-mode'); // On réduit les tailles
+    interactionZone.style.display = "none"; // On cache la partie drag & drop
+    btnGroup.style.display = "none";
+    btnDownload.style.display = "none";
+
+    const opt = {
+      margin: 0,
+      filename: 'Ma_Fiche_ODD.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+
+    try {
+      await html2pdf().set(opt).from(element).save();
+    } finally {
+      // ÉTAPE 2 : Retour à l'état normal
+      element.classList.remove('pdf-mode');
+      interactionZone.style.display = "block";
+      btnGroup.style.display = "flex";
+      btnDownload.style.display = "block";
+    }
+  }
+
+  function clearAll() {
+    if(confirm("Tout effacer ?")) {
+      selectedIds = []; formValues = {};
+      document.getElementById("sloganInput").value = "";
+      document.getElementById("oddCible").innerHTML = "";
+      document.getElementById("ficheResultat").style.display = "none";
+      document.getElementById("btnDownload").style.display = "none";
+      init(); updateUI();
+    }
+  }
+
+  document.getElementById("sloganInput").addEventListener('input', checkValidity);
+  init();
+</script>
+</body>
+</html>
